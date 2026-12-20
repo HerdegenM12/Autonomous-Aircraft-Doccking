@@ -1,6 +1,0 @@
-Aircraft,Altitude_m,Airspeed_ms,Throttle_pct,Alpha_deg,Residual,Feasible,Status
-Baseline Aircraft,1000,50,44.1288842837851,2.17413572136519,1.82253865453747e-15,1,Feasible
-Aircraft A - Initial,7620,154.333333333333,NaN,NaN,NaN,0,Insufficient thrust
-Aircraft B - Initial,304.8,44.704,41.1234865278314,3.0199626227086,1.27577705817623e-14,1,Feasible
-Aircraft A - Maximum,9144,180.055555555556,NaN,NaN,NaN,0,Insufficient thrust
-Aircraft B - Maximum,9144,156.464,NaN,NaN,NaN,0,Insufficient thrust
