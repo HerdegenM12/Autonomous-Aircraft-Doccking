@@ -17,6 +17,7 @@ if mode <= 2
     lo = min(points,[],1);
     hi = max(points,[],1);
     span = max(hi-lo);
+    if isfield(scene,'speedup33'), span=max(span,100); end
     pad = 0.16*span;
     frame.limits_m = [lo-pad;hi+pad];
     scale = max(1,span/115);

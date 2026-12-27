@@ -31,6 +31,10 @@ if probeMode
     rates = [0.25,0.5,rates];
     defaultRate = 1;
 end
+if isfield(scene,'speedup33')
+    rates=unique([rates 30 60 120]);
+    defaultRate=find(rates==scene.speedup33,1);
+end
 rateNames = arrayfun(@(r) sprintf('%gx',r),rates,'UniformOutput',false);
 n = numel(scene.t);
 index = 1;
@@ -79,7 +83,7 @@ scale_label = caption([.748,.158,.245,.086],'',muted,9);
 
 %% Playback controls and elapsed-time cursor
 slider = widget('slider',[.03,.117,.94,.032],'','Timeline',@seek);
-set(slider,'Max',n,'Value',1,'Min',1,'SliderStep',[1,50]/(n-1));
+set(slider,'Max',n,'Value',1,'Min',1,'SliderStep',min(1,[1,50]/(n-1)));
 play = widget('pushbutton',[.03,.03,.11,.058],'Play','PlayPause',@toggle);
 widget('pushbutton',[.15,.03,.11,.058],'Restart','Restart',@restart);
 rate_menu = widget('popupmenu',[.27,.03,.10,.058],rateNames, ...
