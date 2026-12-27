@@ -1,0 +1,31 @@
+%% Short headless regression. From root run(fullfile('tests','test_phase28.m'))
+rootTest28=fileparts(fileparts(mfilename('fullpath')));
+addpath(rootTest28,'-begin');
+rngTest28=rng;
+[a28,c28,b28,f28]=run_phase28(100,340,14001,true,310);
+assert(isequal(rngTest28,rng));
+assert(height(c28)==3 && all(~c28.Pass) && all(isnan(c28.Saved_s)));
+assert(all(c28.Result=="Timeout"));
+assert(isequal(a28.tanker.broadcast,b28.tanker.broadcast,f28.tanker.broadcast));
+assert(isequal(a28.receiver.X(1,:),b28.receiver.X(1,:),f28.receiver.X(1,:)));
+assert(nnz(~a28.receiver.history.Fix)==10);
+ok28=a28.receiver.history.Fix;
+noise28=@(s) s.receiver.measurement(ok28,:)-s.receiver.truth(ok28,:);
+assert(max(abs(noise28(a28)-noise28(b28)),[],'all')<1e-8);
+assert(max(abs(noise28(a28)-noise28(f28)),[],'all')<1e-8);
+assert(all(b28.receiver.history.RateLimit_ms==3));
+assert(all(f28.receiver.history.RateLimit_ms==5));
+hist28=a28.receiver.history;
+assert(all(hist28.RateLimit_ms>=3 & hist28.RateLimit_ms<=5));
+assert(max(hist28.RateLimit_ms)>4.9);
+assert(max(abs(diff(hist28.RateLimit_ms)))<=0.01000001);
+assert(all(hist28.ClimbRequest_ms<=hist28.RateLimit_ms+1e-8));
+assert(all(hist28.SpeedRef_ms<=156) && all(hist28.UnusedThrust_N>=0));
+assert(hist28.Altitude_m(end)>b28.receiver.history.Altitude_m(end));
+envTest28=phase27_envelope(a28,false);
+assert(max(abs(envTest28.flight.ClimbRequest_ms-hist28.ClimbRequest_ms))<1e-8);
+[turn28,compareTurn28,baseTurn28]=run_phase28(100,90,14001,false,310);
+assert(height(compareTurn28)==2);
+assert(all(turn28.receiver.history.RateLimit_ms==3));
+assert(isequal(turn28.receiver.X,baseTurn28.receiver.X));
+disp('PASS | Matched runs, timeout, outage, cap slew, power log and turn case.')
