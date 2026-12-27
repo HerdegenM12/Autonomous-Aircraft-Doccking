@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receiver navigation | Phase 34</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f6;color:#122e42;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1100px;margin:auto;padding:24px 22px}header,.row{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+header{margin-bottom:16px}h1{font-size:clamp(24px,4vw,34px);margin:3px 0;letter-spacing:-1px}h2{margin:0;font-size:18px}
+small,p{color:#496478}p{margin:6px 0 10px}.tag{font-weight:700;color:#086e69;letter-spacing:1.5px;font-size:12px}
+section{background:white;border:1px solid #d8e1e7;border-radius:12px;padding:18px;margin:12px 0}
+select,button{font:inherit;padding:7px 12px;background:white;color:#133249;border-radius:7px;border:1px solid #bdcdd7;cursor:pointer}
+button[aria-pressed=true]{background:#12354c;color:white}button:disabled{opacity:.45;cursor:default}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px 20px}
+#metrics b{display:block;font-size:23px}#metrics span{font-size:13px;color:#496478}
+#verdict{background:#f3f7f9;border-left:3px solid #315b77;padding:9px 12px;margin:10px 0}
+canvas{display:block;width:100%;height:195px;cursor:crosshair}input{width:100%;accent-color:#0b756e;margin:10px 0}
+.green{color:#00776b}.orange{color:#b44e13}#read{font-size:14px;line-height:1.8}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+th,td{border-bottom:1px solid #e5ebef;padding:7px 8px}th{font-size:13px;color:#4e6779;font-weight:600}td:first-child,th:first-child{text-align:left}
+.scroll{overflow:auto}#details{color:#39596f;margin-top:10px}
+@media(max-width:650px){main{padding:14px 9px}section{padding:12px}#metrics{grid-template-columns:1fr 1fr}canvas{height:165px}button{font-size:13px}}
+</style>
+<main>
+<header><div><div class="tag">PHASE 34 &nbsp; / &nbsp; NAVIGATION</div><h1>Can the receiver confirm the hold?</h1><small id="src"></small></div>
+<label>Flight &nbsp;<select id="flight"></select></label></header>
+<section id="metrics"></section>
+<section>
+<div class="row"><h2 id="title"></h2><div><button id="hold">Hold check</button> <button id="gap">Signal outage</button></div></div>
+<div id="verdict"></div>
+<div class="row"><small id="legend"></small><small id="window"></small></div>
+<canvas id="view" aria-label="Flight time series. Use the slider below to inspect values."></canvas>
+<input type="range" id="cursor" min="0" step="1" aria-label="Sample time">
+<div id="read"></div>
+<div id="details"></div>
+</section>
+<section><h2>Navigation error by flight segment</h2>
+<p id="paired"></p>
+<div class="scroll"><table><thead><tr><th>Segment</th><th>Count</th><th>Position RMS (m)</th><th>Position P95 (m)</th><th>Velocity RMS (m/s)</th><th>Course RMS (°)</th></tr></thead><tbody id="stats"></tbody></table></div>
+<small>Groups overlap. Turn uses at least 5° of bank. Climb uses vertical speed above 1 m/s. Hold includes every sample within all four truth limits. Dashes indicate unavailable data.</small></section>
+<p>Both checks use the same exact tanker broadcast. The receiver must satisfy the station, altitude, speed and range limits continuously for 120 s. A separate separation check determines flight success. These estimates are evaluated after the run.</p>
+</main>
+<script>
+'use strict';
+const D=__NAV_DATA__;
+const get=id=>document.getElementById(id),canvas=get('view'),slider=get('cursor'),pick=get('flight');
+const fmt=(x,n=2)=>x==null?'—':Number(x).toFixed(n);
+let gap=false,run,points;
+get('src').textContent=D.source+'   /   5 Hz   /   Receiver state vs. simulation truth';
+D.runs.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.label;pick.append(o)});
+function setup(){
+ run=D.runs[+pick.value];const s=run.info;
+ if(!s.Missed)gap=false;
+ get('hold').setAttribute('aria-pressed',!gap);get('gap').setAttribute('aria-pressed',gap);get('gap').disabled=!s.Missed;
+ get('metrics').innerHTML=[['Truth hold',fmt(s.TruthHold_s,1)+' s'],['Estimated hold',fmt(s.EstHold_s,1)+' s'],['Position RMS with fixes',fmt(s.FixEstPos_m)+' m'],['Velocity RMS with fixes',fmt(s.FixEstVel_ms,3)+' m/s']].map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
+ const end=run.rows[run.rows.length-1][0];
+ points=run.rows.filter(r=>gap?r[0]>=295&&r[0]<=307:r[0]>=end-125);
+ get('title').textContent=gap?'3D position error (m)':'Relative speed (m/s)';
+ get('verdict').textContent=gap?s.Missed+' fixes missing. Peak position error was '+fmt(s.GapPosMax_m)+' m and peak velocity error was '+fmt(s.GapVelMax_ms,3)+' m/s.':
+ 'Flight result — '+run.flight+'. '+(s.TruthHold_s<120?'No full truth hold was recorded.':s.EstHold_s<120?'The estimates did not confirm 120 continuous seconds.':'Check the joint hold duration for simultaneous confirmation.')+' The log ends at '+fmt(end,1)+' s.';
+ get('legend').innerHTML=gap?'<b class="green">Position error</b> &nbsp; / &nbsp; Shading shows missed fixes':'<b class="green">Truth</b> &nbsp; / &nbsp; <b class="orange">Estimate</b> &nbsp; / &nbsp; Dashed line at 0.20 m/s';
+ get('window').textContent=gap?'Outage at 300–302 s':'Last '+fmt(end-points[0][0],1)+' s';
+ get('details').textContent=gap?'Recovery uses the first 2 continuous seconds within 5 m after fixes return. Delay (s) = '+fmt(s.Recovery_s,1):
+ 'Full flight — '+s.FalseOut+' samples rejected inside the true limits and '+s.FalseIn+' accepted outside. Rejections by criterion include speed ('+s.SpeedReject+'), range ('+s.RangeReject+'), vertical ('+s.VerticalReject+') and position ('+s.PosReject+'). Criteria can overlap.';
+ get('paired').textContent='On matching fixes, position RMS changed from '+fmt(s.FixMeasPos_m)+' to '+fmt(s.FixEstPos_m)+' m. Velocity RMS changed from '+fmt(s.FixMeasVel_ms,3)+' to '+fmt(s.FixEstVel_ms,3)+' m/s.';
+ get('stats').innerHTML=run.segs.map(b=>'<tr><td>'+b.Segment+'</td><td>'+b.Samples+'</td>'+[b.PosRMS_m,b.PosP95_m,b.VelRMS_ms,b.CourseRMS_deg].map(v=>'<td>'+fmt(v,3)+'</td>').join('')+'</tr>').join('');
+ slider.max=points.length-1;
+ const k=points.findIndex(r=>gap?!r[7]:r[5]&&!r[6]);slider.value=k<0?0:k;paint()
+}
+function paint(){
+ const i=+slider.value,r=points[i],w=canvas.clientWidth,h=canvas.clientHeight,d=window.devicePixelRatio||1;
+ canvas.width=w*d;canvas.height=h*d;const c=canvas.getContext('2d');c.scale(d,d);
+ const hi=Math.ceil(10*points.reduce((a,p)=>Math.max(a,gap?p[1]:Math.max(p[3],p[4])),gap ? .1 : .25))/10;
+ const x=k=>48+(w-79)*k/Math.max(1,points.length-1),y=v=>h-24-(h-38)*v/hi;
+ c.font='12px system-ui';c.textAlign='right';
+ if(gap){c.fillStyle='#ffebcc';const a=points.findIndex(p=>!p[7]);c.fillRect(x(a),12,x(Math.min(points.length,a+run.info.Missed))-x(a),h-36)}
+ c.fillStyle='#4d6577';
+ for(let k=0;k<=4;k++){let v=k*hi/4;c.fillText(fmt(v,hi<1?3:2),42,y(v)+4);c.fillRect(48,y(v),w-79,.32)}
+ c.textAlign='center';let count=w<520?3:5;
+ for(let k=0;k<=count;k++){const j=Math.round(k*(points.length-1)/count);c.fillText(fmt(points[j][0],1)+' s',x(j),h-4)}
+ if(!gap){c.setLineDash([5,4]);c.beginPath();c.moveTo(48,y(.2));c.lineTo(w-31,y(.2));c.strokeStyle='#415469';c.stroke();c.setLineDash([])}
+ for(const [j,col] of (gap?[[1,'#00776b']]:[[4,'#cb621c'],[3,'#00776b']])){
+  c.beginPath();c.lineWidth=1.65;c.strokeStyle=col;points.forEach((p,k)=>c.lineTo(x(k),y(p[j])));c.stroke();c.fillStyle=col;c.beginPath();c.arc(x(i),y(r[j]),4,0,7);c.fill()
+ }
+ c.fillStyle='#1f3d53';c.fillRect(x(i),8,1,h-32);
+ get('read').textContent=fmt(r[0],1)+' s    /    '+(gap?(r[7]?'Fix available':'Fix missing')+'    /    Position error '+fmt(r[1])+' m    /    Velocity error '+fmt(r[2],3)+' m/s':'Truth '+fmt(r[3],3)+' m/s ('+(r[5]?'inside':'outside')+')    /    Estimate '+fmt(r[4],3)+' m/s ('+(r[6]?'inside':'outside')+')    /    Status uses all four limits.')
+}
+pick.onchange=setup;get('hold').onclick=()=>{gap=false;setup()};get('gap').onclick=()=>{gap=true;setup()};
+canvas.onclick=e=>{slider.value=Math.max(0,Math.min(+slider.max,Math.round((e.offsetX-48)/(canvas.clientWidth-79)*slider.max)));paint()};
+slider.oninput=paint;window.onresize=paint;setup();
+</script></html>

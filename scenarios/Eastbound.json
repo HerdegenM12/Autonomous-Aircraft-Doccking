@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tankerAltitude_m": 8100,
+  "tankerHeading_deg": 90,
+  "tankerTAS_ms": 150,
+  "receiverAltitude_m": 4500,
+  "receiverHeading_deg": 70,
+  "receiverTAS_ms": 123,
+  "aft_m": 3100,
+  "right_m": -700,
+  "seed": 9103,
+  "limit_s": 14400,
+  "speedup": 30,
+  "viewer": "auto"
+}
