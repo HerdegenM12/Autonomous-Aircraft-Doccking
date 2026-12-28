@@ -12,7 +12,7 @@ Download the HTML files and open them locally to explore the recorded results wi
 
 Clone or extract the project and set MATLAB's Current Folder to the repository root. Keep the folder structure intact. The launchers add the required model and visualization folders to the MATLAB path.
 
-1. Run `main_phase33` to open the mission editor.
+1. Run `main.m` to open the mission editor.
 2. Select **Load JSON** and choose [QuickCheck.json](scenarios/QuickCheck.json) for a short station-keeping test or [Eastbound.json](scenarios/Eastbound.json) for a climb and turn.
 3. Select **Run flight**. The editor saves the flight as `study33`. If the native replay appears blank, select **Browser** and **Replay last**.
 4. Run `main_phase34` to evaluate that flight and export an interactive report. With no completed `study33` in the workspace, the script runs the [default scenario](scenarios/Default.json).
@@ -33,7 +33,7 @@ The MATLAB workflow uses the supplied source files and scenario data. Python, Nu
 
 ## Repository layout
 
-Use [main_phase33.m](main_phase33.m) for mission setup and [main_phase34.m](main_phase34.m) for navigation validation. Both resolve paths from their own location. No permanent MATLAB path changes are needed.
+Use [main.m](main.m) for mission setup and [validation.m](validation.m) for navigation validation. Both resolve paths from their own location. No permanent MATLAB path changes are needed.
 
 | Folder | Contents |
 | --- | --- |
